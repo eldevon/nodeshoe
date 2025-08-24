@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shoe Store - Modern Footwear</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .animate-fadeIn { animation: fadeIn 0.6s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .glass-effect { backdrop-filter: blur(10px); background-color: rgba(255, 255, 255, 0.8); }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-8px); box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1); }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 min-h-screen">
+    <!-- Header -->
+    <header class="glass-effect border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-gradient-to-r from-blue-600 to-purple-600 p-2 rounded-xl">
+                        <i class="fas fa-shoe-prints text-white text-xl"></i>
+                    </div>
+                    <h1 class="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+                        SoleStore
+                    </h1>
+                </div>
+                <button id="addShoeBtn" class="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-2 rounded-xl hover:shadow-lg transition-all duration-300 font-medium">
+                    <i class="fas fa-plus mr-2"></i>Add Shoe
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Filters -->
+        <div class="glass-effect rounded-2xl p-6 mb-8 animate-fadeIn">
+            <h2 class="text-xl font-semibold mb-4 text-gray-800">
+                <i class="fas fa-filter mr-2 text-blue-600"></i>Filters
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Brand</label>
+                    <select id="brandFilter" class="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="">All Brands</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                    <select id="categoryFilter" class="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="">All Categories</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Max Price</label>
+                    <input type="number" id="priceFilter" placeholder="150" class="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                <div class="flex items-end">
+                    <button id="clearFilters" class="w-full bg-gray-200 text-gray-700 p-3 rounded-xl hover:bg-gray-300 transition-colors font-medium">
+                        <i class="fas fa-times mr-2"></i>Clear Filters
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loading" class="text-center py-12 hidden">
+            <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+            <p class="mt-4 text-gray-600">Loading shoes...</p>
+        </div>
+
+        <!-- Shoes Grid -->
+        <div id="shoesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 animate-fadeIn">
+            <!-- Shoes will be populated here -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="text-center py-16 hidden">
+            <div class="bg-gray-100 rounded-full w-24 h-24 flex items-center justify-center mx-auto mb-4">
+                <i class="fas fa-shoe-prints text-4xl text-gray-400"></i>
+            </div>
+            <h3 class="text-xl font-semibold text-gray-800 mb-2">No shoes found</h3>
+            <p class="text-gray-600 mb-6">Try adjusting your filters or add some new shoes to the collection.</p>
+            <button id="addFirstShoe" class="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-xl hover:shadow-lg transition-all duration-300">
+                Add Your First Shoe
+            </button>
+        </div>
+    </main>
+
+    <!-- Modal for Adding/Editing Shoes -->
+    <div id="shoeModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full max-h-screen overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 id="modalTitle" class="text-xl font-semibold text-gray-800">Add New Shoe</h3>
+                    <button id="closeModal" class="text-gray-400 hover:text-gray-600 text-2xl">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <form id="shoeForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Name *</label>
+                        <input type="text" id="shoeName" required class="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Brand *</label>
+                        <input type="text" id="shoeBrand" required class="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Price *</label>
+                            <input type="number" id="shoePrice" step="0.01" required class="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Color</label>
+                            <input type="text" id="shoeColor" class="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                        <select id="shoeCategory" class="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <option value="Casual">Casual</option>
+                            <option value="Running">Running</option>
+                            <option value="Sports">Sports</option>
+                            <option value="Formal">Formal</option>
+                            <option value="Skate">Skate</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Sizes (comma separated)</label>
+                        <input type="text" id="shoeSizes" placeholder="8, 9, 10, 11, 12" class="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Image URL</label>
+                        <input type="url" id="shoeImage" class="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                        <textarea id="shoeDescription" rows="3" class="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"></textarea>
+                    </div>
+
+                    <div class="flex items-center space-x-3">
+                        <input type="checkbox" id="shoeInStock" checked class="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                        <label for="shoeInStock" class="text-sm font-medium text-gray-700">In Stock</label>
+                    </div>
+
+                    <div class="flex space-x-3 pt-4">
+                        <button type="submit" class="flex-1 bg-gradient-to-r from-blue-600 to-purple-600 text-white py-3 rounded-xl hover:shadow-lg transition-all duration-300 font-medium">
+                            <span id="submitBtnText">Add Shoe</span>
+                        </button>
+                        <button type="button" id="cancelBtn" class="px-6 py-3 border border-gray-200 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-medium">
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast" class="fixed top-4 right-4 z-50 hidden">
+        <div class="bg-white border-l-4 border-green-500 rounded-lg shadow-lg p-4 max-w-sm">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <i id="toastIcon" class="fas fa-check-circle text-green-500"></i>
+                </div>
+                <div class="ml-3">
+                    <p id="toastMessage" class="text-sm font-medium text-gray-900"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class ShoeStore {
+            constructor() {
+                this.shoes = [];
+                this.filteredShoes = [];
+                this.editingShoeId = null;
+                this.init();
+            }
+
+            async init() {
+                this.bindEvents();
+                await this.loadShoes();
+                await this.loadFilters();
+            }
+
+            bindEvents() {
+                // Modal events
+                document.getElementById('addShoeBtn').addEventListener('click', () => this.openModal());
+                document.getElementById('addFirstShoe').addEventListener('click', () => this.openModal());
+                document.getElementById('closeModal').addEventListener('click', () => this.closeModal());
+                document.getElementById('cancelBtn').addEventListener('click', () => this.closeModal());
+                document.getElementById('shoeForm').addEventListener('submit', (e) => this.handleSubmit(e));
+
+                // Filter events
+                document.getElementById('brandFilter').addEventListener('change', () => this.applyFilters());
+                document.getElementById('categoryFilter').addEventListener('change', () => this.applyFilters());
+                document.getElementById('priceFilter').addEventListener('input', () => this.applyFilters());
+                document.getElementById('clearFilters').addEventListener('click', () => this.clearFilters());
+
+                // Close modal on backdrop click
+                document.getElementById('shoeModal').addEventListener('click', (e) => {
+                    if (e.target.id === 'shoeModal') this.closeModal();
+                });
+            }
+
+            async loadShoes() {
+                try {
+                    this.showLoading(true);
+                    const response = await fetch('/api/shoes');
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        this.shoes = result.data;
+                        this.filteredShoes = [...this.shoes];
+                        this.renderShoes();
+                    } else {
+                        this.showToast('Error loading shoes', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error loading shoes:', error);
+                    this.showToast('Failed to load shoes', 'error');
+                } finally {
+                    this.showLoading(false);
+                }
+            }
+
+            async loadFilters() {
+                try {
+                    // Load brands
+                    const brandsResponse = await fetch('/api/brands');
+                    const brandsResult = await brandsResponse.json();
+                    const brandSelect = document.getElementById('brandFilter');
+                    
+                    if (brandsResult.success) {
+                        brandsResult.data.forEach(brand => {
+                            const option = document.createElement('option');
+                            option.value = brand;
+                            option.textContent = brand;
+                            brandSelect.appendChild(option);
+                        });
+                    }
+
+                    // Load categories
+                    const categoriesResponse = await fetch('/api/categories');
+                    const categoriesResult = await categoriesResponse.json();
+                    const categorySelect = document.getElementById('categoryFilter');
+                    
+                    if (categoriesResult.success) {
+                        categoriesResult.data.forEach(category => {
+                            const option = document.createElement('option');
+                            option.value = category;
+                            option.textContent = category;
+                            categorySelect.appendChild(option);
+                        });
+                    }
+                } catch (error) {
+                    console.error('Error loading filters:', error);
+                }
+            }
+
+            renderShoes() {
+                const grid = document.getElementById('shoesGrid');
+                const emptyState = document.getElementById('emptyState');
+
+                if (this.filteredShoes.length === 0) {
+                    grid.innerHTML = '';
+                    emptyState.classList.remove('hidden');
+                    return;
+                }
+
+                emptyState.classList.add('hidden');
+                
+                grid.innerHTML = this.filteredShoes.map(shoe => `
+                    <div class="bg-white rounded-2xl shadow-sm card-hover overflow-hidden">
+                        <div class="relative">
+                            <img src="${shoe.image}" alt="${shoe.name}" class="w-full h-48 object-cover">
+                            <div class="absolute top-4 right-4">
+                                <span class="px-2 py-1 text-xs font-semibold rounded-full ${shoe.inStock ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                                    ${shoe.inStock ? 'In Stock' : 'Out of Stock'}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="p-6">
+                            <div class="flex justify-between items-start mb-2">
+                                <h3 class="font-semibold text-lg text-gray-900">${shoe.name}</h3>
+                                <span class="text-xl font-bold text-blue-600">$${shoe.price}</span>
+                            </div>
+                            <p class="text-sm text-gray-600 mb-3">${shoe.brand} • ${shoe.category}</p>
+                            <p class="text-gray-700 text-sm mb-4 line-clamp-2">${shoe.description || 'No description available'}</p>
+                            
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="text-sm text-gray-600">
+                                    <i class="fas fa-palette mr-1"></i>${shoe.color}
+                                </div>
+                                <div class="text-sm text-gray-600">
+                                    <i class="fas fa-ruler mr-1"></i>${Array.isArray(shoe.size) ? shoe.size.join(', ') : shoe.size}
+                                </div>
+                            </div>
+                            
+                            <div class="flex space-x-2">
+                                <button onclick="shoeStore.editShoe(${shoe.id})" class="flex-1 bg-blue-50 text-blue-600 py-2 px-4 rounded-xl hover:bg-blue-100 transition-colors text-sm font-medium">
+                                    <i class="fas fa-edit mr-1"></i>Edit
+                                </button>
+                                <button onclick="shoeStore.deleteShoe(${shoe.id})" class="flex-1 bg-red-50 text-red-600 py-2 px-4 rounded-xl hover:bg-red-100 transition-colors text-sm font-medium">
+                                    <i class="fas fa-trash mr-1"></i>Delete
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            applyFilters() {
+                const brand = document.getElementById('brandFilter').value;
+                const category = document.getElementById('categoryFilter').value;
+                const maxPrice = document.getElementById('priceFilter').value;
+
+                this.filteredShoes = this.shoes.filter(shoe => {
+                    const matchesBrand = !brand || shoe.brand === brand;
+                    const matchesCategory = !category || shoe.category === category;
+                    const matchesPrice = !maxPrice || shoe.price <= parseFloat(maxPrice);
+                    
+                    return matchesBrand && matchesCategory && matchesPrice;
+                });
+
+                this.renderShoes();
+            }
+
+            clearFilters() {
+                document.getElementById('brandFilter').value = '';
+                document.getElementById('categoryFilter').value = '';
+                document.getElementById('priceFilter').value = '';
+                this.filteredShoes = [...this.shoes];
+                this.renderShoes();
+            }
+
+            openModal(shoe = null) {
+                const modal = document.getElementById('shoeModal');
+                const title = document.getElementById('modalTitle');
+                const submitBtnText = document.getElementById('submitBtnText');
+                
+                if (shoe) {
+                    title.textContent = 'Edit Shoe';
+                    submitBtnText.textContent = 'Update Shoe';
+                    this.editingShoeId = shoe.id;
+                    this.populateForm(shoe);
+                } else {
+                    title.textContent = 'Add New Shoe';
+                    submitBtnText.textContent = 'Add Shoe';
+                    this.editingShoeId = null;
+                    this.resetForm();
+                }
+                
+                modal.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+            }
+
+            closeModal() {
+                document.getElementById('shoeModal').classList.add('hidden');
+                document.body.style.overflow = '';
+                this.resetForm();
+                this.editingShoeId = null;
+            }
+
+            populateForm(shoe) {
+                document.getElementById('shoeName').value = shoe.name;
+                document.getElementById('shoeBrand').value = shoe.brand;
+                document.getElementById('shoePrice').value = shoe.price;
+                document.getElementById('shoeColor').value = shoe.color;
+                document.getElementById('shoeCategory').value = shoe.category;
+                document.getElementById('shoeSizes').value = Array.isArray(shoe.size) ? shoe.size.join(', ') : shoe.size;
+                document.getElementById('shoeImage').value = shoe.image;
+                document.getElementById('shoeDescription').value = shoe.description || '';
+                document.getElementById('shoeInStock').checked = shoe.inStock;
+            }
+
+            resetForm() {
+                document.getElementById('shoeForm').reset();
+                document.getElementById('shoeInStock').checked = true;
+            }
+
+            async handleSubmit(e) {
+                e.preventDefault();
+                
+                const formData = {
+                    name: document.getElementById('shoeName').value,
+                    brand: document.getElementById('shoeBrand').value,
+                    price: parseFloat(document.getElementById('shoePrice').value),
+                    color: document.getElementById('shoeColor').value,
+                    category: document.getElementById('shoeCategory').value,
+                    size: document.getElementById('shoeSizes').value.split(',').map(s => s.trim()).filter(s => s),
+                    image: document.getElementById('shoeImage').value || 'https://images.unsplash.com/photo-1549298916-b41d501d3772?w=400',
+                    description: document.getElementById('shoeDescription').value,
+                    inStock: document.getElementById('shoeInStock').checked
+                };
+
+                try {
+                    const url = this.editingShoeId ? `/api/shoes/${this.editingShoeId}` : '/api/shoes';
+                    const method = this.editingShoeId ? 'PUT' : 'POST';
+                    
+                    const response = await fetch(url, {
+                        method,
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(formData)
+                    });
+
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        this.showToast(result.message || 'Shoe saved successfully', 'success');
+                        this.closeModal();
+                        await this.loadShoes();
+                        await this.loadFilters();
+                    } else {
+                        this.showToast(result.message || 'Error saving shoe', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error saving shoe:', error);
+                    this.showToast('Failed to save shoe', 'error');
+                }
+            }
+
+            async editShoe(id) {
+                const shoe = this.shoes.find(s => s.id === id);
+                if (shoe) {
+                    this.openModal(shoe);
+                }
+            }
+
+            async deleteShoe(id) {
+                if (!confirm('Are you sure you want to delete this shoe?')) {
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`/api/shoes/${id}`, {
+                        method: 'DELETE'
+                    });
+
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        this.showToast(result.message || 'Shoe deleted successfully', 'success');
+                        await this.loadShoes();
+                        await this.loadFilters();
+                    } else {
+                        this.showToast(result.message || 'Error deleting shoe', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error deleting shoe:', error);
+                    this.showToast('Failed to delete shoe', 'error');
+                }
+            }
+
+            showLoading(show) {
+                const loading = document.getElementById('loading');
+                const grid = document.getElementById('shoesGrid');
+                
+                if (show) {
+                    loading.classList.remove('hidden');
+                    grid.classList.add('hidden');
+                } else {
+                    loading.classList.add('hidden');
+                    grid.classList.remove('hidden');
+                }
+            }
+
+            showToast(message, type = 'success') {
+                const toast = document.getElementById('toast');
+                const toastMessage = document.getElementById('toastMessage');
+                const toastIcon = document.getElementById('toastIcon');
+                const toastContainer = toast.querySelector('div');
+                
+                toastMessage.textContent = message;
+                
+                if (type === 'success') {
+                    toastIcon.className = 'fas fa-check-circle text-green-500';
+                    toastContainer.className = 'bg-white border-l-4 border-green-500 rounded-lg shadow-lg p-4 max-w-sm';
+                } else {
+                    toastIcon.className = 'fas fa-exclamation-circle text-red-500';
+                    toastContainer.className = 'bg-white border-l-4 border-red-500 rounded-lg shadow-lg p-4 max-w-sm';
+                }
+                
+                toast.classList.remove('hidden');
+                
+                setTimeout(() => {
+                    toast.classList.add('hidden');
+                }, 4000);
+            }
+        }
+
+        // Initialize the app
+        const shoeStore = new ShoeStore();
+    </script>
+</body>
+</html>
+
